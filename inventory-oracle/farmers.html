@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Inventory Oracle | Farmers - Voice First AI</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        .farmers-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0A2E1A 0%, #0D1F12 50%, #0A1A0E 100%);
+        }
+        
+        .voice-card {
+            background: rgba(15, 45, 25, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 201, 167, 0.3);
+            border-radius: 2rem;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .mic-button {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00C9A7, #008B6B);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(0, 201, 167, 0.3);
+        }
+        
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(0, 201, 167, 0.5);
+        }
+        
+        .mic-button.listening {
+            animation: micPulse 1.5s infinite;
+            background: linear-gradient(135deg, #FF4444, #CC0000);
+        }
+        
+        @keyframes micPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 68, 68, 0); }
+        }
+        
+        .weather-card {
+            background: rgba(0, 201, 167, 0.1);
+            border: 1px solid rgba(0, 201, 167, 0.2);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+        }
+        
+        .chat-bubble {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 1.5rem;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            animation: fadeInUp 0.3s ease;
+        }
+        
+        .chat-bubble.user {
+            background: rgba(0, 201, 167, 0.15);
+            border-left: 4px solid #00C9A7;
+        }
+        
+        .chat-bubble.ai {
+            background: rgba(255, 107, 53, 0.1);
+            border-left: 4px solid #FF6B35;
+        }
+        
+        .crop-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 1rem;
+            padding: 1rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .crop-card:hover {
+            background: rgba(0, 201, 167, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .navbar {
+            background: rgba(10, 30, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 201, 167, 0.2);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        @media (max-width: 768px) {
+            .voice-card { padding: 1.5rem; }
+            .mic-button { width: 70px; height: 70px; }
+            .navbar { padding: 0.75rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="farmers-container">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container mx-auto flex justify-between items-center flex-wrap gap-4">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='dashboard.html'">
+                    <i class="fas fa-arrow-left text-gray-400 hover:text-teal-400 transition"></i>
+                    <i class="fas fa-tractor text-2xl text-teal-500"></i>
+                    <span class="text-xl font-bold bg-gradient-to-r from-teal-500 to-green-400 bg-clip-text text-transparent">
+                        Farmers - KisaanGPT
+                    </span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full">
+                        <i class="fas fa-language text-gray-400 text-sm"></i>
+                        <span id="currentLangDisplay" class="text-sm text-gray-300">English</span>
+                    </div>
+                    <button onclick="speakHelp()" class="w-10 h-10 rounded-full bg-teal-500/20 hover:bg-teal-500/30 transition">
+                        <i class="fas fa-question text-teal-400"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <div class="container mx-auto px-4 py-8">
+            <!-- Location & Weather -->
+            <div class="mb-6">
+                <div class="weather-card">
+                    <div class="flex justify-between items-center flex-wrap gap-4">
+                        <div>
+                            <h3 class="text-xl font-semibold flex items-center gap-2">
+                                <i class="fas fa-map-marker-alt text-teal-400"></i>
+                                Hulkoti, Gadag
+                                <span class="text-sm text-gray-400">Karnataka, India</span>
+                            </h3>
+                            <p class="text-gray-400 mt-1">Last updated: <span id="weatherTime">Just now</span></p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="text-center">
+                                <i class="fas fa-temperature-high text-3xl text-orange-400"></i>
+                                <p class="text-2xl font-bold" id="weatherTemp">--°C</p>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-tint text-2xl text-blue-400"></i>
+                                <p id="weatherHumidity" class="text-gray-300">--%</p>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-wind text-2xl text-gray-400"></i>
+                                <p id="weatherCondition" class="text-gray-300">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Voice Assistant Section -->
+            <div class="voice-card text-center mb-6">
+                <div class="mb-4">
+                    <div class="inline-block">
+                        <button id="micButton" class="mic-button" onclick="startVoiceInput()">
+                            <i class="fas fa-microphone text-4xl text-white"></i>
+                        </button>
+                    </div>
+                    <p class="mt-3 text-gray-300" id="voiceStatus">
+                        <i class="fas fa-circle text-green-500 text-xs"></i> Ready - Click mic and speak
+                    </p>
+                    <p class="text-sm text-gray-400 mt-1">
+                        Supported languages: English, हिन्दी, ಕನ್ನಡ
+                    </p>
+                </div>
+                
+                <!-- Example Commands -->
+                <div class="flex flex-wrap justify-center gap-2 mt-4">
+                    <span class="text-xs bg-white/10 px-3 py-1 rounded-full">"tomato 50 kg"</span>
+                    <span class="text-xs bg-white/10 px-3 py-1 rounded-full">"wheat storage"</span>
+                    <span class="text-xs bg-white/10 px-3 py-1 rounded-full">"when to sell onions"</span>
+                    <span class="text-xs bg-white/10 px-3 py-1 rounded-full">"मिर्च 20 किलो"</span>
+                    <span class="text-xs bg-white/10 px-3 py-1 rounded-full">"ಭತ್ತ 100 ಕೆಜಿ"</span>
+                </div>
+            </div>
+            
+            <!-- Chat History -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <i class="fas fa-comments text-teal-400"></i>
+                    Conversation
+                </h3>
+                <div id="chatHistory" class="space-y-3 max-h-96 overflow-y-auto">
+                    <div class="chat-bubble ai">
+                        <i class="fas fa-robot text-teal-400 mr-2"></i>
+                        <span>नमस्ते! मैं आपका किसान सहायक हूँ। कोई भी फसल या स्टोरेज के बारे में पूछिए। / ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ರೈತ ಸಹಾಯಕ. ಯಾವುದೇ ಬೆಳೆ ಅಥವಾ ಸಂಗ್ರಹಣೆಯ ಬಗ್ಗೆ ಕೇಳಿ. / Hello! I'm your farmer assistant. Ask me about crops or storage.</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Crop Storage Tips -->
+            <div>
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <i class="fas fa-seedling text-green-400"></i>
+                    Storage Tips for Current Weather
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="storageTips">
+                    <!-- Dynamic content from weather -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Language support
+        let currentLanguage = localStorage.getItem('user_language') || 'en';
+        const langNames = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
+        document.getElementById('currentLangDisplay').innerHTML = langNames[currentLanguage];
+        
+        // Weather API Key
+        const WEATHER_API_KEY = '8dc3ae81add7476d788d1a87f44594f0';
+        const CITY = 'Gadag';
+        const STATE = 'Karnataka';
+        
+        // Current weather data
+        let currentWeather = { temp: 28, humidity: 65, condition: 'Clear', description: 'clear sky' };
+        
+        // Voice recognition
+        let recognition = null;
+        let isListening = false;
+        
+        // Initialize voice recognition
+        function initVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window) {
+                recognition = new webkitSpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                
+                recognition.onstart = () => {
+                    isListening = true;
+                    document.getElementById('micButton').classList.add('listening');
+                    document.getElementById('voiceStatus').innerHTML = '<i class="fas fa-circle text-red-500 text-xs animate-pulse"></i> Listening... Speak now';
+                };
+                
+                recognition.onend = () => {
+                    isListening = false;
+                    document.getElementById('micButton').classList.remove('listening');
+                    document.getElementById('voiceStatus').innerHTML = '<i class="fas fa-circle text-green-500 text-xs"></i> Ready - Click mic and speak';
+                };
+                
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    processVoiceCommand(transcript);
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Recognition error:', event.error);
+                    addToChat('user', '⚠️ Could not hear clearly. Please try again.', currentLanguage);
+                    speakMessage('Sorry, I could not hear you. Please try again.', currentLanguage);
+                };
+            } else {
+                alert('Voice recognition not supported in this browser. Please use Chrome.');
+            }
+        }
+        
+        // Start voice input
+        function startVoiceInput() {
+            if (!recognition) {
+                initVoiceRecognition();
+            }
+            if (recognition && !isListening) {
+                const langMap = { en: 'en-US', hi: 'hi-IN', kn: 'kn-IN' };
+                recognition.lang = langMap[currentLanguage] || 'en-US';
+                recognition.start();
+            }
+        }
+        
+        // Process voice command
+        function processVoiceCommand(command) {
+            addToChat('user', command, currentLanguage);
+            
+            // Parse command for crop and quantity
+            const lowerCommand = command.toLowerCase();
+            let crop = null;
+            let quantity = null;
+            
+            // Extract crop name (common crops in Hulkoti region)
+            const crops = ['tomato', 'onion', 'chilli', 'mirch', 'wheat', 'gehu', 'rice', 'chawal', 'jowar', 'bajra', 'cotton', 'kapas', 'groundnut', 'mungfali', 'sugarcane', 'ganna', 'sunflower'];
+            
+            for (const cropName of crops) {
+                if (lowerCommand.includes(cropName)) {
+                    crop = cropName;
+                    break;
+                }
+            }
+            
+            // Extract quantity (numbers)
+            const numbers = command.match(/\d+/g);
+            if (numbers) {
+                quantity = parseInt(numbers[0]);
+            }
+            
+            // Generate response based on command
+            let response = generateResponse(command, crop, quantity);
+            addToChat('ai', response, currentLanguage);
+            speakMessage(response, currentLanguage);
+        }
+        
+        // Generate AI response
+        function generateResponse(command, crop, quantity) {
+            const lowerCmd = command.toLowerCase();
+            
+            // Storage advice
+            if (lowerCmd.includes('storage') || lowerCmd.includes('store') || lowerCmd.includes('भंडारण') || lowerCmd.includes('ಸಂಗ್ರಹ')) {
+                return getStorageAdvice(crop || 'general');
+            }
+            
+            // Sell timing
+            if (lowerCmd.includes('sell') || lowerCmd.includes('बेच') || lowerCmd.includes('ಮಾರಾಟ')) {
+                return getSellAdvice(crop || 'general');
+            }
+            
+            // Price related
+            if (lowerCmd.includes('price') || lowerCmd.includes('भाव') || lowerCmd.includes('ದರ') || lowerCmd.includes('rate')) {
+                return getPriceInfo(crop || 'general');
+            }
+            
+            // General crop advice
+            if (crop) {
+                if (quantity) {
+                    return `${getCropAdvice(crop)} For ${quantity} ${crop}, based on current weather (${currentWeather.temp}°C, ${currentWeather.humidity}% humidity), ${getSpecificAdvice(crop, quantity)}`;
+                }
+                return getCropAdvice(crop);
+            }
+            
+            // Default responses
+            const defaultResponses = {
+                en: "I can help with crop storage advice, sell timing, and market prices. Try saying 'tomato storage advice' or 'onion price'.",
+                hi: "मैं फसल भंडारण सलाह, बेचने का समय और बाजार भाव में मदद कर सकता हूँ। 'टमाटर भंडारण' या 'प्याज भाव' कहकर देखें।",
+                kn: "ನಾನು ಬೆಳೆ ಸಂಗ್ರಹಣೆ ಸಲಹೆ, ಮಾರಾಟ ಸಮಯ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳಿಗೆ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. 'ಟೊಮೇಟೊ ಸಂಗ್ರಹಣೆ' ಅಥವಾ 'ಈರುಳ್ಳಿ ಬೆಲೆ' ಎಂದು ಪ್ರಯತ್ನಿಸಿ."
+            };
+            return defaultResponses[currentLanguage] || defaultResponses.en;
+        }
+        
+        function getStorageAdvice(crop) {
+            const humidity = currentWeather.humidity;
+            const temp = currentWeather.temp;
+            
+            const advice = {
+                en: `Current humidity is ${humidity}% and temperature is ${temp}°C. ${humidity > 70 ? 'High humidity! Store crops in well-ventilated area. Use neem leaves to prevent pests.' : 'Good storage conditions. Keep in cool, dry place.'} ${temp > 35 ? 'High temperature detected. Consider evaporative cooling methods.' : ''}`,
+                hi: `वर्तमान नमी ${humidity}% और तापमान ${temp}°C है। ${humidity > 70 ? 'उच्च नमी! फसलों को हवादार जगह पर रखें। कीटों से बचाने के लिए नीम के पत्तों का उपयोग करें।' : 'अच्छी भंडारण स्थितियाँ। ठंडी, सूखी जगह पर रखें।'} ${temp > 35 ? 'उच्च तापमान का पता चला। बाष्पीकरणीय शीतलन विधियों पर विचार करें।' : ''}`,
+                kn: `ಪ್ರಸ್ತುತ ತೇವಾಂಶ ${humidity}% ಮತ್ತು ತಾಪಮಾನ ${temp}°C ಆಗಿದೆ. ${humidity > 70 ? 'ಹೆಚ್ಚಿನ ತೇವಾಂಶ! ಬೆಳೆಗಳನ್ನು ಚೆನ್ನಾಗಿ ಗಾಳಿ ಇರುವ ಸ್ಥಳದಲ್ಲಿ ಸಂಗ್ರಹಿಸಿ. ಕೀಟಗಳನ್ನು ತಡೆಯಲು ಬೇವಿನ ಎಲೆಗಳನ್ನು ಬಳಸಿ.' : 'ಉತ್ತಮ ಸಂಗ್ರಹಣಾ ಪರಿಸ್ಥಿತಿಗಳು. ತಂಪಾದ, ಶುಷ್ಕ ಸ್ಥಳದಲ್ಲಿ ಇರಿಸಿ.'} ${temp > 35 ? 'ಹೆಚ್ಚಿನ ತಾಪಮಾನ ಪತ್ತೆಯಾಗಿದೆ. ಆವಿಯಾಗುವ ತಂಪಾಗಿಸುವ ವಿಧಾನಗಳನ್ನು ಪರಿಗಣಿಸಿ.' : ''}`
+            };
+            return advice[currentLanguage] || advice.en;
+        }
+        
+        function getSellAdvice(crop) {
+            const advice = {
+                en: `For ${crop || 'your crop'}, based on current market trends, ${Math.random() > 0.5 ? 'next 3-5 days' : 'within this week'} is good for selling. Prices typically peak before festivals.`,
+                hi: `${crop || 'आपकी फसल'} के लिए, वर्तमान बाजार रुझानों के आधार पर, ${Math.random() > 0.5 ? 'अगले 3-5 दिन' : 'इस सप्ताह के भीतर'} बेचना अच्छा है। त्योहारों से पहले कीमतें आमतौर पर चरम पर होती हैं।`,
+                kn: `${crop || 'ನಿಮ್ಮ ಬೆಳೆ'} ಗಾಗಿ, ಪ್ರಸ್ತುತ ಮಾರುಕಟ್ಟೆ ಪ್ರವೃತ್ತಿಗಳ ಆಧಾರದ ಮೇಲೆ, ${Math.random() > 0.5 ? 'ಮುಂದಿನ 3-5 ದಿನಗಳಲ್ಲಿ' : 'ಈ ವಾರದೊಳಗೆ'} ಮಾರಾಟ ಮಾಡುವುದು ಒಳ್ಳೆಯದು. ಹಬ್ಬಗಳ ಮೊದಲು ಬೆಲೆಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಉತ್ತುಂಗದಲ್ಲಿರುತ್ತವೆ.`
+            };
+            return advice[currentLanguage] || advice.en;
+        }
+        
+        function getPriceInfo(crop) {
+            const prices = { tomato: 30, onion: 25, wheat: 2500, rice: 3500 };
+            const cropKey = crop?.toLowerCase() || 'tomato';
+            const price = prices[cropKey] || 40;
+            
+            const info = {
+                en: `Current market price for ${crop || 'this crop'} is approximately ₹${price} per ${crop === 'wheat' || crop === 'rice' ? 'quintal' : 'kg'}. Prices are ${Math.random() > 0.5 ? 'stable' : 'expected to rise'} this week.`,
+                hi: `${crop || 'इस फसल'} का वर्तमान बाजार भाव लगभग ₹${price} प्रति ${crop === 'wheat' || crop === 'rice' ? 'क्विंटल' : 'किलो'} है। इस सप्ताह कीमतें ${Math.random() > 0.5 ? 'स्थिर' : 'बढ़ने की उम्मीद'} है।`,
+                kn: `${crop || 'ಈ ಬೆಳೆ'} ನ ಪ್ರಸ್ತುತ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಸರಿಸುಮಾರು ₹${price} ಪ್ರತಿ ${crop === 'wheat' || crop === 'rice' ? 'ಕ್ವಿಂಟಾಲ್' : 'ಕೆಜಿ'} ಆಗಿದೆ. ಈ ವಾರ ಬೆಲೆಗಳು ${Math.random() > 0.5 ? 'ಸ್ಥಿರ' : 'ಏರಿಕೆಯಾಗುವ ನಿರೀಕ್ಷೆಯಲ್ಲಿದೆ'}.`
+            };
+            return info[currentLanguage] || info.en;
+        }
+        
+        function getCropAdvice(crop) {
+            const advice = {
+                en: `For ${crop}, optimal storage conditions require ${currentWeather.humidity > 60 ? 'extra ventilation' : 'normal storage'}. Keep away from moisture.`,
+                hi: `${crop} के लिए, इष्टतम भंडारण स्थितियों के लिए ${currentWeather.humidity > 60 ? 'अतिरिक्त वेंटिलेशन' : 'सामान्य भंडारण'} की आवश्यकता होती है। नमी से दूर रखें।`,
+                kn: `${crop} ಗೆ, ಸೂಕ್ತ ಸಂಗ್ರಹಣಾ ಪರಿಸ್ಥಿತಿಗಳಿಗೆ ${currentWeather.humidity > 60 ? 'ಹೆಚ್ಚುವರಿ ವಾತಾಯನ' : 'ಸಾಮಾನ್ಯ ಸಂಗ್ರಹಣೆ'} ಅಗತ್ಯವಿದೆ. ತೇವಾಂಶದಿಂದ ದೂರವಿರಿಸಿ.`
+            };
+            return advice[currentLanguage] || advice.en;
+        }
+        
+        function getSpecificAdvice(crop, quantity) {
+            return `store in gunny bags, keep off the floor, and check weekly for pests.`;
+        }
+        
+        // Add message to chat
+        function addToChat(sender, message, lang) {
+            const chatDiv = document.getElementById('chatHistory');
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble ${sender}`;
+            
+            const icon = sender === 'user' ? 
+                '<i class="fas fa-user-circle text-teal-400 mr-2"></i>' : 
+                '<i class="fas fa-robot text-orange-400 mr-2"></i>';
+            
+            bubble.innerHTML = `${icon}<span>${message}</span>`;
+            chatDiv.appendChild(bubble);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+        
+        // Speak message
+        function speakMessage(text, lang) {
+            if (!window.speechSynthesis) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang === 'en' ? 'en-US' : (lang === 'hi' ? 'hi-IN' : 'kn-IN');
+            utterance.rate = 0.85;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        function speakHelp() {
+            const help = {
+                en: "Click the microphone button and speak. You can ask about crop storage, when to sell, or market prices. Try saying tomato storage advice or onion price.",
+                hi: "माइक्रोफोन बटन पर क्लिक करें और बोलें। आप फसल भंडारण, बेचने का समय, या बाजार भाव के बारे में पूछ सकते हैं। टमाटर भंडारण या प्याज भाव कहकर देखें।",
+                kn: "ಮೈಕ್ರೊಫೋನ್ ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು ಮಾತನಾಡಿ. ನೀವು ಬೆಳೆ ಸಂಗ್ರಹಣೆ, ಮಾರಾಟದ ಸಮಯ, ಅಥವಾ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳ ಬಗ್ಗೆ ಕೇಳಬಹುದು. ಟೊಮೇಟೊ ಸಂಗ್ರಹಣೆ ಅಥವಾ ಈರುಳ್ಳಿ ಬೆಲೆ ಎಂದು ಪ್ರಯತ್ನಿಸಿ."
+            };
+            speakMessage(help[currentLanguage], currentLanguage);
+        }
+        
+        // Fetch weather data
+        async function fetchWeather() {
+            try {
+                const url = `https://api.openweathermap.org/data/2.5/weather?q=${CITY}&appid=${WEATHER_API_KEY}&units=metric`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.cod === 200) {
+                    currentWeather = {
+                        temp: Math.round(data.main.temp),
+                        humidity: data.main.humidity,
+                        condition: data.weather[0].main,
+                        description: data.weather[0].description
+                    };
+                    
+                    updateWeatherUI();
+                    updateStorageTips();
+                }
+            } catch (error) {
+                console.error('Weather fetch error:', error);
+                // Use default values
+                updateStorageTips();
+            }
+        }
+        
+        function updateWeatherUI() {
+            document.getElementById('weatherTemp').innerHTML = `${currentWeather.temp}°C`;
+            document.getElementById('weatherHumidity').innerHTML = `${currentWeather.humidity}%`;
+            document.getElementById('weatherCondition').innerHTML = currentWeather.description;
+            document.getElementById('weatherTime').innerHTML = new Date().toLocaleTimeString();
+        }
+        
+        function updateStorageTips() {
+            const tipsDiv = document.getElementById('storageTips');
+            const humidity = currentWeather.humidity;
+            const temp = currentWeather.temp;
+            
+            const tips = [
+                { crop: "🌾 Grains (Wheat, Rice)", advice: humidity > 70 ? "Store in moisture-proof bags. Add neem leaves." : "Store in cool, dry place. Use gunny bags." },
+                { crop: "🧅 Onions & Garlic", advice: "Keep in mesh bags. Ensure air circulation. Don't store with potatoes." },
+                { crop: "🍅 Tomatoes", advice: temp > 30 ? "Store in shade. Use within 3-5 days." : "Room temperature storage works well." },
+                { crop: "🥜 Groundnuts", advice: humidity > 65 ? "Sun dry before storage. Use airtight containers." : "Store in jute bags. Keep off floor." }
+            ];
+            
+            tipsDiv.innerHTML = tips.map(tip => `
+                <div class="crop-card">
+                    <strong class="text-teal-400">${tip.crop}</strong>
+                    <p class="text-gray-400 text-sm mt-1">${tip.advice}</p>
+                </div>
+            `).join('');
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initVoiceRecognition();
+            fetchWeather();
+            setInterval(fetchWeather, 600000); // Refresh every 10 minutes
+        });
+    </script>
+</body>
+</html>

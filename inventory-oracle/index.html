@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Inventory Oracle | The Door</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Door CSS -->
+    <link rel="stylesheet" href="css/door.css">
+    
+    <style>
+        /* Additional inline styles for smooth loading */
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .door-text {
+            position: absolute;
+            bottom: 15%;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 20;
+            animation: fadeInUp 1.5s ease-out;
+            pointer-events: none;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Click instruction pulse animation */
+        .click-hint {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            letter-spacing: 2px;
+            z-index: 20;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 0.4;
+                transform: translateX(-50%) scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: translateX(-50%) scale(1.05);
+            }
+        }
+        
+        /* Mobile touch optimization */
+        @media (max-width: 768px) {
+            .door-text h1 {
+                font-size: 28px;
+            }
+            .door-text p {
+                font-size: 14px;
+            }
+            .click-hint {
+                font-size: 12px;
+                bottom: 6%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-amber-900 via-stone-800 to-amber-950">
+    
+    <!-- Door Container -->
+    <div class="door-container" id="doorContainer">
+        <!-- Left Door -->
+        <div class="door left-door" id="leftDoor">
+            <div class="door-panel top-panel"></div>
+            <div class="door-panel bottom-panel"></div>
+            <div class="door-handle left-handle"></div>
+            <div class="door-ornament"></div>
+        </div>
+        
+        <!-- Right Door -->
+        <div class="door right-door" id="rightDoor">
+            <div class="door-panel top-panel"></div>
+            <div class="door-panel bottom-panel"></div>
+            <div class="door-handle right-handle"></div>
+            <div class="door-ornament"></div>
+        </div>
+    </div>
+    
+    <!-- Text Overlay -->
+    <div class="door-text">
+        <h1 class="text-5xl md:text-7xl font-bold text-amber-200 drop-shadow-2xl tracking-wide">
+            Inventory Oracle
+        </h1>
+        <p class="text-amber-300 mt-3 md:mt-4 text-lg md:text-xl font-light">
+            AI-Powered Inventory Intelligence
+        </p>
+        <div class="w-24 h-0.5 bg-amber-400 mx-auto mt-4 md:mt-6"></div>
+    </div>
+    
+    <div class="click-hint">
+        ⚡ CLICK ANYWHERE TO ENTER ⚡
+    </div>
+    
+    <!-- Audio Element for Door Creak -->
+    <audio id="doorCreak" preload="auto">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-old-door-creak-2294.mp3" type="audio/mpeg">
+    </audio>
+    
+    <!-- Audio for success chime after door opens -->
+    <audio id="successChime" preload="auto">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script>
+        // Door animation and redirect logic
+        let doorOpened = false;
+        const leftDoor = document.getElementById('leftDoor');
+        const rightDoor = document.getElementById('rightDoor');
+        const doorCreak = document.getElementById('doorCreak');
+        const successChime = document.getElementById('successChime');
+        
+        function openDoor() {
+            // Prevent multiple openings
+            if (doorOpened) return;
+            doorOpened = true;
+            
+            // Play door creak sound
+            doorCreak.currentTime = 0;
+            doorCreak.volume = 0.6;
+            doorCreak.play().catch(e => console.log('Audio play failed:', e));
+            
+            // Add animation classes to doors
+            leftDoor.style.transform = 'rotateY(-110deg)';
+            rightDoor.style.transform = 'rotateY(110deg)';
+            leftDoor.style.transition = 'transform 1.2s cubic-bezier(0.4, 0.0, 0.2, 1)';
+            rightDoor.style.transition = 'transform 1.2s cubic-bezier(0.4, 0.0, 0.2, 1)';
+            
+            // Add door open effect - slight glow
+            document.body.style.backgroundColor = '#1a0f0a';
+            
+            // Play success chime after doors open
+            setTimeout(() => {
+                successChime.currentTime = 0;
+                successChime.volume = 0.4;
+                successChime.play().catch(e => console.log('Audio play failed:', e));
+            }, 800);
+            
+            // Redirect to login page after animation completes
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1300);
+        }
+        
+        // Click anywhere on body to open door
+        document.body.addEventListener('click', openDoor);
+        
+        // Also support touch for mobile devices
+        document.body.addEventListener('touchstart', openDoor);
+        
+        // Preload sounds on first user interaction
+        document.body.addEventListener('click', function preloadSounds() {
+            doorCreak.load();
+            successChime.load();
+            document.body.removeEventListener('click', preloadSounds);
+        }, { once: true });
+        
+        // Optional: Keyboard support (Enter or Space)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Space') {
+                e.preventDefault();
+                openDoor();
+            }
+        });
+    </script>
+</body>
+</html>

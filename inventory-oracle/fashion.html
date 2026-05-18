@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Inventory Oracle | Fashion Retail Intelligence</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        .fashion-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2D1A3A 0%, #1A0F25 50%, #120A1A 100%);
+        }
+        
+        .festival-card {
+            background: rgba(255, 107, 53, 0.1);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+            border-radius: 1rem;
+            padding: 1rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .festival-card:hover {
+            background: rgba(255, 107, 53, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .festival-card.selected {
+            background: rgba(255, 107, 53, 0.3);
+            border-color: #FF6B35;
+            box-shadow: 0 0 15px rgba(255, 107, 53, 0.3);
+        }
+        
+        .prediction-result {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(0, 201, 167, 0.2));
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        .weather-selector {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .navbar {
+            background: rgba(26, 15, 37, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 107, 53, 0.2);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .product-tag {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 107, 53, 0.15);
+            border-radius: 2rem;
+            margin: 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .product-tag:hover, .product-tag.selected {
+            background: #FF6B35;
+            color: white;
+        }
+        
+        @keyframes numberCount {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .count-up {
+            animation: numberCount 0.6s ease-out;
+        }
+        
+        @media (max-width: 768px) {
+            .navbar { padding: 0.75rem 1rem; }
+            .prediction-result { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="fashion-container">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container mx-auto flex justify-between items-center flex-wrap gap-4">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='dashboard.html'">
+                    <i class="fas fa-arrow-left text-gray-400 hover:text-pink-400 transition"></i>
+                    <i class="fas fa-tshirt text-2xl text-pink-500"></i>
+                    <span class="text-xl font-bold bg-gradient-to-r from-pink-500 to-orange-400 bg-clip-text text-transparent">
+                        Fashion Intelligence
+                    </span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full">
+                        <i class="fas fa-language text-gray-400 text-sm"></i>
+                        <span id="currentLangDisplay" class="text-sm text-gray-300">English</span>
+                    </div>
+                    <button onclick="speakInsights()" class="w-10 h-10 rounded-full bg-pink-500/20 hover:bg-pink-500/30 transition">
+                        <i class="fas fa-volume-up text-pink-400"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <div class="container mx-auto px-4 py-8">
+            <div class="mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-pink-500 to-orange-400 bg-clip-text text-transparent">
+                    Festival & Weather Demand Predictor
+                </h1>
+                <p class="text-gray-400">AI-powered fashion demand forecasting based on festivals, weather, and seasonal trends</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Panel - Selections -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Festival Selection -->
+                    <div class="prediction-result">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-calendar-alt text-orange-400"></i>
+                            Select Festival 2026
+                        </h3>
+                        <div id="festivalList" class="space-y-2">
+                            <!-- Dynamic festival list -->
+                        </div>
+                    </div>
+                    
+                    <!-- Weather Selection -->
+                    <div class="prediction-result">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-cloud-sun text-yellow-400"></i>
+                            Weather Condition
+                        </h3>
+                        <select id="weatherSelect" class="weather-selector" onchange="updatePrediction()">
+                            <option value="sunny">☀️ Sunny / Hot - Summer Collection</option>
+                            <option value="rainy">🌧️ Rainy / Monsoon - Rainwear, Umbrellas</option>
+                            <option value="cold">❄️ Cold / Winter - Sweaters, Jackets</option>
+                            <option value="moderate">🌈 Moderate / Spring - Casual Wear</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Product Categories -->
+                    <div class="prediction-result">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-tags text-teal-400"></i>
+                            Product Categories
+                        </h3>
+                        <div id="productCategories">
+                            <span class="product-tag" data-category="ethnic" onclick="selectCategory('ethnic')">👘 Ethnic Wear</span>
+                            <span class="product-tag" data-category="western" onclick="selectCategory('western')">👕 Western Wear</span>
+                            <span class="product-tag" data-category="footwear" onclick="selectCategory('footwear')">👟 Footwear</span>
+                            <span class="product-tag" data-category="accessories" onclick="selectCategory('accessories')">💍 Accessories</span>
+                            <span class="product-tag" data-category="kids" onclick="selectCategory('kids')">🧸 Kids Wear</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Panel - Predictions -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Main Prediction Result -->
+                    <div class="prediction-result" id="predictionResult">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-green-400"></i>
+                            AI Demand Prediction
+                        </h3>
+                        <div class="text-center py-4">
+                            <div class="text-6xl font-bold count-up" id="predictedUnits">0</div>
+                            <p class="text-gray-400 mt-2">units expected</p>
+                            <div class="w-full bg-white/10 rounded-full h-2 mt-4">
+                                <div class="bg-gradient-to-r from-pink-500 to-orange-400 h-2 rounded-full transition-all duration-700" id="demandBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mt-6">
+                            <div class="text-center">
+                                <i class="fas fa-chart-simple text-teal-400 text-xl"></i>
+                                <p class="text-2xl font-bold text-teal-400" id="growthPercent">0%</p>
+                                <p class="text-gray-400 text-sm">vs Normal Month</p>
+                            </div>
+                            <div class="text-center">
+                                <i class="fas fa-store text-orange-400 text-xl"></i>
+                                <p class="text-2xl font-bold text-orange-400" id="recommendedStock">0</p>
+                                <p class="text-gray-400 text-sm">Recommended Stock</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Category-wise Breakdown -->
+                    <div class="prediction-result">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-chart-pie text-purple-400"></i>
+                            Category-wise Demand Split
+                        </h3>
+                        <canvas id="categoryChart" height="150"></canvas>
+                    </div>
+                    
+                    <!-- Actionable Insights -->
+                    <div class="prediction-result">
+                        <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                            <i class="fas fa-lightbulb text-yellow-400"></i>
+                            Actionable Insights
+                        </h3>
+                        <div id="insightsList" class="space-y-2">
+                            <!-- Dynamic insights -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Language support
+        let currentLanguage = localStorage.getItem('user_language') || 'en';
+        const langNames = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
+        document.getElementById('currentLangDisplay').innerHTML = langNames[currentLanguage];
+        
+        // State
+        let selectedFestival = null;
+        let selectedCategory = 'ethnic';
+        let currentWeather = 'sunny';
+        
+        // Festival Data for 2026
+        const festivals2026 = [
+            { name: "Makar Sankranti", date: "Jan 14, 2026", multiplier: 1.8, categories: { ethnic: 2.2, western: 1.2, footwear: 1.5, accessories: 1.8, kids: 1.6 } },
+            { name: "Republic Day", date: "Jan 26, 2026", multiplier: 1.4, categories: { ethnic: 1.5, western: 1.3, footwear: 1.2, accessories: 1.4, kids: 1.3 } },
+            { name: "Maha Shivaratri", date: "Feb 15, 2026", multiplier: 1.6, categories: { ethnic: 2.0, western: 1.1, footwear: 1.4, accessories: 1.6, kids: 1.4 } },
+            { name: "Holi", date: "Mar 4, 2026", multiplier: 2.2, categories: { ethnic: 1.8, western: 2.5, footwear: 2.0, accessories: 2.2, kids: 2.0 } },
+            { name: "Ugadi / Gudi Padwa", date: "Mar 19, 2026", multiplier: 1.9, categories: { ethnic: 2.3, western: 1.3, footwear: 1.6, accessories: 1.9, kids: 1.7 } },
+            { name: "Ramadan (Eid)", date: "Mar 31, 2026", multiplier: 2.0, categories: { ethnic: 2.5, western: 1.4, footwear: 1.8, accessories: 2.0, kids: 1.9 } },
+            { name: "Ambedkar Jayanti", date: "Apr 14, 2026", multiplier: 1.3, categories: { ethnic: 1.4, western: 1.2, footwear: 1.1, accessories: 1.3, kids: 1.2 } },
+            { name: "Akshaya Tritiya", date: "Apr 19, 2026", multiplier: 1.7, categories: { ethnic: 2.0, western: 1.3, footwear: 1.5, accessories: 2.0, kids: 1.5 } },
+            { name: "Independence Day", date: "Aug 15, 2026", multiplier: 1.6, categories: { ethnic: 1.7, western: 1.5, footwear: 1.3, accessories: 1.6, kids: 1.4 } },
+            { name: "Ganesh Chaturthi", date: "Aug 27, 2026", multiplier: 2.1, categories: { ethnic: 2.4, western: 1.5, footwear: 1.7, accessories: 2.1, kids: 1.8 } },
+            { name: "Navratri / Durga Puja", date: "Oct 10, 2026", multiplier: 2.5, categories: { ethnic: 3.0, western: 1.6, footwear: 2.0, accessories: 2.5, kids: 2.0 } },
+            { name: "Dussehra", date: "Oct 19, 2026", multiplier: 2.0, categories: { ethnic: 2.2, western: 1.5, footwear: 1.8, accessories: 2.0, kids: 1.7 } },
+            { name: "Diwali", date: "Nov 8, 2026", multiplier: 3.0, categories: { ethnic: 3.5, western: 2.0, footwear: 2.2, accessories: 3.0, kids: 2.5 } },
+            { name: "Karnataka Rajyotsava", date: "Nov 1, 2026", multiplier: 1.5, categories: { ethnic: 1.8, western: 1.2, footwear: 1.3, accessories: 1.5, kids: 1.4 } },
+            { name: "Christmas", date: "Dec 25, 2026", multiplier: 2.2, categories: { ethnic: 1.6, western: 2.8, footwear: 2.0, accessories: 2.2, kids: 2.4 } },
+            { name: "New Year Eve", date: "Dec 31, 2026", multiplier: 2.0, categories: { ethnic: 1.5, western: 2.5, footwear: 2.0, accessories: 2.0, kids: 1.8 } }
+        ];
+        
+        // Weather multipliers
+        const weatherMultipliers = {
+            sunny: { ethnic: 1.0, western: 1.4, footwear: 1.2, accessories: 1.3, kids: 1.1 },
+            rainy: { ethnic: 0.8, western: 1.0, footwear: 1.5, accessories: 1.2, kids: 0.9 },
+            cold: { ethnic: 1.2, western: 1.6, footwear: 1.4, accessories: 1.5, kids: 1.4 },
+            moderate: { ethnic: 1.1, western: 1.2, footwear: 1.1, accessories: 1.1, kids: 1.1 }
+        };
+        
+        // Base demand (units per category in normal month)
+        const baseDemand = {
+            ethnic: 500,
+            western: 600,
+            footwear: 400,
+            accessories: 300,
+            kids: 350
+        };
+        
+        let categoryChart = null;
+        
+        // Render festival list
+        function renderFestivals() {
+            const container = document.getElementById('festivalList');
+            container.innerHTML = festivals2026.map(festival => `
+                <div class="festival-card ${selectedFestival === festival.name ? 'selected' : ''}" onclick="selectFestival('${festival.name}')">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <strong class="text-white">${festival.name}</strong>
+                            <p class="text-gray-400 text-xs">${festival.date}</p>
+                        </div>
+                        <span class="text-orange-400 text-sm">${Math.round((festival.multiplier - 1) * 100)}% spike</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Select festival
+        function selectFestival(festivalName) {
+            selectedFestival = festivalName;
+            renderFestivals();
+            updatePrediction();
+            
+            // Speak selection
+            const msg = {
+                en: `Selected festival ${festivalName}`,
+                hi: `${festivalName} त्योहार चुना गया`,
+                kn: `${festivalName} ಹಬ್ಬವನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ`
+            };
+            speak(msg[currentLanguage], currentLanguage);
+        }
+        
+        // Select category
+        function selectCategory(category) {
+            selectedCategory = category;
+            document.querySelectorAll('.product-tag').forEach(tag => {
+                tag.classList.remove('selected');
+                if (tag.getAttribute('data-category') === category) {
+                    tag.classList.add('selected');
+                }
+            });
+            updatePrediction();
+        }
+        
+        // Update prediction based on selections
+        function updatePrediction() {
+            currentWeather = document.getElementById('weatherSelect').value;
+            
+            if (!selectedFestival) {
+                // Auto-select first festival
+                selectedFestival = festivals2026[0].name;
+                renderFestivals();
+            }
+            
+            const festival = festivals2026.find(f => f.name === selectedFestival);
+            if (!festival) return;
+            
+            // Calculate demand for selected category
+            const festivalMultiplier = festival.categories[selectedCategory] || festival.multiplier;
+            const weatherMultiplier = weatherMultipliers[currentWeather][selectedCategory];
+            const totalMultiplier = festivalMultiplier * weatherMultiplier;
+            
+            const predictedDemand = Math.round(baseDemand[selectedCategory] * totalMultiplier);
+            const normalDemand = baseDemand[selectedCategory];
+            const growthPercent = Math.round((totalMultiplier - 1) * 100);
+            const recommendedStock = Math.round(predictedDemand * 1.2); // 20% safety stock
+            
+            // Update UI with animation
+            const predictedElement = document.getElementById('predictedUnits');
+            predictedElement.classList.remove('count-up');
+            void predictedElement.offsetWidth; // Force reflow
+            predictedElement.classList.add('count-up');
+            predictedElement.textContent = predictedDemand;
+            
+            document.getElementById('growthPercent').textContent = `${growthPercent}%`;
+            document.getElementById('recommendedStock').textContent = recommendedStock;
+            
+            const demandPercent = Math.min(100, (predictedDemand / 2000) * 100);
+            document.getElementById('demandBar').style.width = `${demandPercent}%`;
+            
+            // Update category chart
+            updateCategoryChart(festival, weatherMultipliers[currentWeather]);
+            
+            // Update insights
+            updateInsights(festival, predictedDemand, growthPercent, recommendedStock);
+        }
+        
+        // Update category-wise chart
+        function updateCategoryChart(festival, weatherMultipliers) {
+            const categories = ['ethnic', 'western', 'footwear', 'accessories', 'kids'];
+            const demands = categories.map(cat => {
+                const festMul = festival.categories[cat] || festival.multiplier;
+                const weatherMul = weatherMultipliers[cat];
+                return Math.round(baseDemand[cat] * festMul * weatherMul);
+            });
+            
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+            
+            categoryChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ethnic', 'Western', 'Footwear', 'Accessories', 'Kids'],
+                    datasets: [{
+                        label: 'Predicted Demand (units)',
+                        data: demands,
+                        backgroundColor: ['#FF6B35', '#00C9A7', '#FFB800', '#FF4444', '#9C27B0'],
+                        borderRadius: 8,
+                        barPercentage: 0.7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { labels: { color: '#B0B8D0' } }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#B0B8D0' }
+                        },
+                        x: {
+                            ticks: { color: '#B0B8D0' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update insights
+        function updateInsights(festival, predictedDemand, growthPercent, recommendedStock) {
+            const insightsDiv = document.getElementById('insightsList');
+            
+            const insights = [
+                {
+                    icon: "📈",
+                    text: `${festival.name} will see ${growthPercent}% higher demand for ${selectedCategory} wear.`,
+                    color: "text-orange-400"
+                },
+                {
+                    icon: "📦",
+                    text: `Stock up to ${recommendedStock} units to avoid stockout during peak.`,
+                    color: "text-teal-400"
+                },
+                {
+                    icon: "🎯",
+                    text: getPromotionAdvice(selectedCategory, festival.name),
+                    color: "text-yellow-400"
+                },
+                {
+                    icon: "🚚",
+                    text: `Order inventory 15-20 days before ${festival.name} for best logistics.`,
+                    color: "text-blue-400"
+                }
+            ];
+            
+            insightsDiv.innerHTML = insights.map(insight => `
+                <div class="flex items-start gap-3 p-2">
+                    <span>${insight.icon}</span>
+                    <p class="text-gray-300 text-sm">${insight.text}</p>
+                </div>
+            `).join('');
+        }
+        
+        function getPromotionAdvice(category, festival) {
+            const advices = {
+                ethnic: `Launch "Festive Collection" campaign 2 weeks before ${festival}.`,
+                western: `Bundle deals with accessories for ${festival} shopping.`,
+                footwear: `Offer "Buy 1 Get 1 50% off" for ${festival} season.`,
+                accessories: `Create gift sets - perfect for ${festival} gifting.`,
+                kids: `Family combo offers work best during ${festival}.`
+            };
+            return advices[category] || `Plan special discounts for ${festival} season.`;
+        }
+        
+        // Speak insights
+        function speakInsights() {
+            const festival = festivals2026.find(f => f.name === selectedFestival);
+            if (!festival) return;
+            
+            const msg = {
+                en: `For ${festival.name}, predicted demand for ${selectedCategory} wear is ${document.getElementById('predictedUnits').textContent} units. That is ${document.getElementById('growthPercent').textContent} percent higher than normal. Recommended stock is ${document.getElementById('recommendedStock').textContent} units.`,
+                hi: `${festival.name} के लिए, ${selectedCategory} पहनावे की पूर्वानुमानित मांग ${document.getElementById('predictedUnits').textContent} यूनिट है। यह सामान्य से ${document.getElementById('growthPercent').textContent} प्रतिशत अधिक है। अनुशंसित स्टॉक ${document.getElementById('recommendedStock').textContent} यूनिट है।`,
+                kn: `${festival.name} ಗಾಗಿ, ${selectedCategory} ಉಡುಪಿನ ಮುನ್ಸೂಚಿತ ಬೇಡಿಕೆ ${document.getElementById('predictedUnits').textContent} ಘಟಕಗಳು. ಇದು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ${document.getElementById('growthPercent').textContent} ಪ್ರತಿಶತ ಹೆಚ್ಚು. ಶಿಫಾರಸು ಮಾಡಲಾದ ಸ್ಟಾಕ್ ${document.getElementById('recommendedStock').textContent} ಘಟಕಗಳು.`
+            };
+            speak(msg[currentLanguage], currentLanguage);
+        }
+        
+        function speak(text, lang) {
+            if (!window.speechSynthesis) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang === 'en' ? 'en-US' : (lang === 'hi' ? 'hi-IN' : 'kn-IN');
+            utterance.rate = 0.9;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFestivals();
+            updatePrediction();
+        });
+    </script>
+</body>
+</html>

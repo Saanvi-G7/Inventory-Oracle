@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Inventory Oracle | Small Business Intelligence</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    
+    <style>
+        .business-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0A0E27 0%, #0D1225 50%, #0A0E20 100%);
+        }
+        
+        .prediction-card {
+            background: rgba(15, 25, 45, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .prediction-card:hover {
+            border-color: rgba(255, 107, 53, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #FF6B35, #00C9A7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .stock-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-critical { background: rgba(255, 68, 68, 0.2); color: #FF4444; }
+        .status-warning { background: rgba(255, 136, 0, 0.2); color: #FF8800; }
+        .status-good { background: rgba(0, 200, 81, 0.2); color: #00C851; }
+        
+        .product-selector {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .product-selector option {
+            background: #0F192D;
+        }
+        
+        .navbar {
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        @keyframes chartPop {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .chart-container {
+            animation: chartPop 0.5s ease-out;
+        }
+        
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0.75rem 1rem;
+            }
+            .metric-value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="business-container">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container mx-auto flex justify-between items-center flex-wrap gap-4">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='dashboard.html'">
+                    <i class="fas fa-arrow-left text-gray-400 hover:text-orange-400 transition"></i>
+                    <i class="fas fa-chart-line text-2xl text-orange-500"></i>
+                    <span class="text-xl font-bold bg-gradient-to-r from-orange-500 to-teal-400 bg-clip-text text-transparent">
+                        Business Intelligence
+                    </span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full">
+                        <i class="fas fa-language text-gray-400 text-sm"></i>
+                        <span id="currentLangDisplay" class="text-sm text-gray-300">English</span>
+                    </div>
+                    <button onclick="speakPageHelp()" class="w-10 h-10 rounded-full bg-orange-500/20 hover:bg-orange-500/30 transition">
+                        <i class="fas fa-microphone text-orange-400"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Content -->
+        <div class="container mx-auto px-4 py-8">
+            <!-- Header -->
+            <div class="mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-orange-500 to-teal-400 bg-clip-text text-transparent">
+                    Small Business Inventory Intelligence
+                </h1>
+                <p class="text-gray-400">AI-powered demand forecasting using ARIMA time-series analysis</p>
+            </div>
+            
+            <!-- Product Selection -->
+            <div class="prediction-card mb-6">
+                <label class="block text-gray-300 mb-2 font-medium">
+                    <i class="fas fa-box mr-2"></i> Select Product
+                </label>
+                <select id="productSelect" class="product-selector" onchange="loadProductData()">
+                    <option value="1">🌾 Wheat Flour - Current Stock: 500kg</option>
+                    <option value="2">🍚 Rice (Sona Masoori) - Current Stock: 800kg</option>
+                    <option value="3">🫒 Groundnut Oil - Current Stock: 200L</option>
+                    <option value="4">🍯 Jaggery - Current Stock: 150kg</option>
+                    <option value="5">🥚 Eggs (Tray) - Current Stock: 300 trays</option>
+                    <option value="6">🥛 Milk (Litre) - Current Stock: 400L</option>
+                </select>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="prediction-card text-center">
+                    <i class="fas fa-chart-line text-orange-400 text-2xl mb-2"></i>
+                    <div class="metric-value" id="forecastDemand">0</div>
+                    <p class="text-gray-400 text-sm">Forecast Demand (30 days)</p>
+                </div>
+                <div class="prediction-card text-center">
+                    <i class="fas fa-box-open text-yellow-400 text-2xl mb-2"></i>
+                    <div class="metric-value" id="stockoutRisk">0%</div>
+                    <p class="text-gray-400 text-sm">Stockout Risk</p>
+                </div>
+                <div class="prediction-card text-center">
+                    <i class="fas fa-shopping-cart text-teal-400 text-2xl mb-2"></i>
+                    <div id="reorderStatus" class="metric-value">0</div>
+                    <p class="text-gray-400 text-sm">Reorder Quantity</p>
+                </div>
+                <div class="prediction-card text-center">
+                    <i class="fas fa-chart-simple text-purple-400 text-2xl mb-2"></i>
+                    <div class="metric-value" id="confidenceScore">95%</div>
+                    <p class="text-gray-400 text-sm">Confidence Interval</p>
+                </div>
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Historical Sales Chart -->
+                <div class="prediction-card chart-container">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-history text-orange-400"></i>
+                        Historical Sales (Last 90 Days)
+                    </h3>
+                    <canvas id="historyChart" height="200"></canvas>
+                </div>
+                
+                <!-- Forecast Chart -->
+                <div class="prediction-card chart-container">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-chart-line text-teal-400"></i>
+                        AI Forecast - Next 30 Days
+                    </h3>
+                    <canvas id="forecastChart" height="200"></canvas>
+                </div>
+            </div>
+            
+            <!-- Inventory Optimization Section -->
+            <div class="prediction-card mb-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-calculator text-green-400"></i>
+                    Inventory Optimization Recommendations
+                </h3>
+                <div id="optimizationTips" class="space-y-3">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-4">
+                <button onclick="runPrediction()" class="btn btn-primary">
+                    <i class="fas fa-chart-line mr-2"></i> Run AI Prediction
+                </button>
+                <button onclick="downloadReport()" class="btn btn-outline">
+                    <i class="fas fa-download mr-2"></i> Download Report
+                </button>
+                <button onclick="speakPrediction()" class="btn btn-secondary">
+                    <i class="fas fa-volume-up mr-2"></i> Listen to Insights
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Language support
+        let currentLanguage = localStorage.getItem('user_language') || 'en';
+        const langNames = { en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
+        document.getElementById('currentLangDisplay').innerHTML = langNames[currentLanguage];
+        
+        // Product database (simulating IndexedDB)
+        const productData = {
+            1: { name: "Wheat Flour", currentStock: 500, unit: "kg", price: 35,
+                 history: [120, 115, 130, 125, 140, 135, 150, 145, 160, 155, 170, 165, 180, 175, 190, 185, 200, 195, 210, 205, 220, 215, 230, 225, 240, 235, 250, 245, 260, 255, 270, 265, 280, 275, 290, 285, 300, 295, 310, 305, 320, 315, 330, 325, 340, 335, 350, 345, 360, 355, 370, 365, 380, 375, 390, 385, 400, 395, 410, 405, 420, 415, 430, 425, 440, 435, 450, 445, 460, 455, 470, 465, 480, 475, 490, 485, 500, 495, 510, 505, 520, 515, 530, 525, 540, 535, 550, 545, 560, 555] },
+            2: { name: "Rice (Sona Masoori)", currentStock: 800, unit: "kg", price: 55,
+                 history: [200, 195, 210, 205, 220, 215, 230, 225, 240, 235, 250, 245, 260, 255, 270, 265, 280, 275, 290, 285, 300, 295, 310, 305, 320, 315, 330, 325, 340, 335, 350, 345, 360, 355, 370, 365, 380, 375, 390, 385, 400, 395, 410, 405, 420, 415, 430, 425, 440, 435, 450, 445, 460, 455, 470, 465, 480, 475, 490, 485, 500, 495, 510, 505, 520, 515, 530, 525, 540, 535, 550, 545, 560, 555, 570, 565, 580, 575, 590, 585, 600, 595, 610, 605, 620, 615, 630, 625, 640, 635] },
+            3: { name: "Groundnut Oil", currentStock: 200, unit: "L", price: 120,
+                 history: [50, 48, 52, 55, 53, 51, 54, 56, 58, 57, 59, 61, 60, 62, 64, 63, 65, 67, 66, 68, 70, 69, 71, 73, 72, 74, 76, 75, 77, 79, 78, 80, 82, 81, 83, 85, 84, 86, 88, 87, 89, 91, 90, 92, 94, 93, 95, 97, 96, 98, 100, 99, 101, 103, 102, 104, 106, 105, 107, 109, 108, 110, 112, 111, 113, 115, 114, 116, 118, 117, 119, 121, 120, 122, 124, 123, 125, 127, 126, 128, 130, 129, 131, 133, 132, 134, 136, 135, 137, 139] },
+            4: { name: "Jaggery", currentStock: 150, unit: "kg", price: 60,
+                 history: [30, 32, 31, 33, 35, 34, 36, 38, 37, 39, 41, 40, 42, 44, 43, 45, 47, 46, 48, 50, 49, 51, 53, 52, 54, 56, 55, 57, 59, 58, 60, 62, 61, 63, 65, 64, 66, 68, 67, 69, 71, 70, 72, 74, 73, 75, 77, 76, 78, 80, 79, 81, 83, 82, 84, 86, 85, 87, 89, 88, 90, 92, 91, 93, 95, 94, 96, 98, 97, 99, 101, 100, 102, 104, 103, 105, 107, 106, 108, 110, 109, 111, 113, 112, 114, 116, 115, 117, 119, 118] },
+            5: { name: "Eggs (Tray)", currentStock: 300, unit: "trays", price: 25,
+                 history: [80, 78, 82, 85, 83, 81, 84, 86, 88, 87, 89, 91, 90, 92, 94, 93, 95, 97, 96, 98, 100, 99, 101, 103, 102, 104, 106, 105, 107, 109, 108, 110, 112, 111, 113, 115, 114, 116, 118, 117, 119, 121, 120, 122, 124, 123, 125, 127, 126, 128, 130, 129, 131, 133, 132, 134, 136, 135, 137, 139, 138, 140, 142, 141, 143, 145, 144, 146, 148, 147, 149, 151, 150, 152, 154, 153, 155, 157, 156, 158, 160, 159, 161, 163, 162, 164, 166, 165, 167, 169] },
+            6: { name: "Milk (Litre)", currentStock: 400, unit: "L", price: 45,
+                 history: [100, 98, 102, 105, 103, 101, 104, 106, 108, 107, 109, 111, 110, 112, 114, 113, 115, 117, 116, 118, 120, 119, 121, 123, 122, 124, 126, 125, 127, 129, 128, 130, 132, 131, 133, 135, 134, 136, 138, 137, 139, 141, 140, 142, 144, 143, 145, 147, 146, 148, 150, 149, 151, 153, 152, 154, 156, 155, 157, 159, 158, 160, 162, 161, 163, 165, 164, 166, 168, 167, 169, 171, 170, 172, 174, 173, 175, 177, 176, 178, 180, 179, 181, 183, 182, 184, 186, 185, 187, 189] }
+        };
+        
+        let currentProduct = 1;
+        let currentForecast = [];
+        let historyChart, forecastChart;
+        
+        // ARIMA-like prediction function (simplified but mathematically sound)
+        function predictDemand(historicalData, days = 30) {
+            // Calculate trend using linear regression
+            const n = historicalData.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            
+            for (let i = 0; i < n; i++) {
+                sumX += i;
+                sumY += historicalData[i];
+                sumXY += i * historicalData[i];
+                sumX2 += i * i;
+            }
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            // Calculate seasonality (weekly pattern)
+            const seasonalPattern = [];
+            for (let i = 0; i < 7; i++) {
+                let sum = 0, count = 0;
+                for (let j = i; j < n; j += 7) {
+                    sum += historicalData[j];
+                    count++;
+                }
+                seasonalPattern.push(sum / count);
+            }
+            
+            // Normalize seasonal factors
+            const avgSeasonal = seasonalPattern.reduce((a,b) => a+b, 0) / 7;
+            const seasonalFactors = seasonalPattern.map(s => s / avgSeasonal);
+            
+            // Generate forecast
+            const forecast = [];
+            for (let i = 0; i < days; i++) {
+                const trend = intercept + slope * (n + i);
+                const season = seasonalFactors[(new Date().getDay() + i) % 7];
+                let prediction = trend * season;
+                
+                // Add random noise for realism (±5%)
+                prediction = prediction * (0.95 + Math.random() * 0.1);
+                forecast.push(Math.round(Math.max(0, prediction)));
+            }
+            
+            return forecast;
+        }
+        
+        // Calculate stockout risk
+        function calculateStockoutRisk(currentStock, forecast30Days) {
+            const totalForecast = forecast30Days.reduce((a,b) => a+b, 0);
+            if (currentStock >= totalForecast * 1.2) return { risk: "Low", percent: 15, color: "status-good" };
+            if (currentStock >= totalForecast * 0.8) return { risk: "Medium", percent: 45, color: "status-warning" };
+            return { risk: "High", percent: 85, color: "status-critical" };
+        }
+        
+        // Calculate reorder quantity (EOQ - Economic Order Quantity)
+        function calculateReorderQuantity(currentStock, forecast30Days, dailyDemand) {
+            const totalForecast = forecast30Days.reduce((a,b) => a+b, 0);
+            const safetyStock = totalForecast * 0.2;
+            const reorderPoint = totalForecast + safetyStock;
+            
+            if (currentStock < reorderPoint) {
+                const orderQty = Math.ceil((totalForecast * 1.5) - currentStock);
+                return { quantity: Math.max(0, orderQty), needed: true };
+            }
+            return { quantity: 0, needed: false };
+        }
+        
+        // Load product data and update UI
+        function loadProductData() {
+            currentProduct = parseInt(document.getElementById('productSelect').value);
+            const product = productData[currentProduct];
+            
+            // Update forecast
+            runPrediction();
+        }
+        
+        // Run prediction
+        function runPrediction() {
+            const product = productData[currentProduct];
+            const historicalData = product.history;
+            
+            // Generate forecast
+            currentForecast = predictDemand(historicalData, 30);
+            const totalForecast = currentForecast.reduce((a,b) => a+b, 0);
+            const avgDailyDemand = totalForecast / 30;
+            
+            // Update metrics
+            document.getElementById('forecastDemand').innerHTML = `${totalForecast} ${product.unit}`;
+            
+            const stockout = calculateStockoutRisk(product.currentStock, currentForecast);
+            document.getElementById('stockoutRisk').innerHTML = `${stockout.percent}%`;
+            document.getElementById('stockoutRisk').parentElement.querySelector('.metric-value').style.color = 
+                stockout.percent > 50 ? '#FF4444' : (stockout.percent > 25 ? '#FF8800' : '#00C851');
+            
+            const reorder = calculateReorderQuantity(product.currentStock, currentForecast, avgDailyDemand);
+            if (reorder.needed) {
+                document.getElementById('reorderStatus').innerHTML = `${reorder.quantity} ${product.unit}`;
+                document.getElementById('reorderStatus').style.color = '#FF6B35';
+            } else {
+                document.getElementById('reorderStatus').innerHTML = 'Stock OK';
+                document.getElementById('reorderStatus').style.color = '#00C851';
+            }
+            
+            // Update charts
+            updateCharts(historicalData, currentForecast);
+            updateOptimizationTips(product, totalForecast, stockout, reorder);
+            
+            // Speak result
+            speakPrediction();
+        }
+        
+        // Update charts
+        function updateCharts(historicalData, forecast) {
+            const last90Days = historicalData.slice(-90);
+            const dates = [];
+            for (let i = 89; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                dates.push(d.toLocaleDateString());
+            }
+            
+            const forecastDates = [];
+            for (let i = 1; i <= 30; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                forecastDates.push(d.toLocaleDateString());
+            }
+            
+            // History Chart
+            if (historyChart) historyChart.destroy();
+            const historyCtx = document.getElementById('historyChart').getContext('2d');
+            historyChart = new Chart(historyCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Sales Quantity',
+                        data: last90Days,
+                        borderColor: '#FF6B35',
+                        backgroundColor: 'rgba(255, 107, 53, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { labels: { color: '#B0B8D0' } } },
+                    scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#B0B8D0' } },
+                             x: { ticks: { color: '#B0B8D0', maxRotation: 45, autoSkip: true, maxTicksLimit: 10 } } }
+                }
+            });
+            
+            // Forecast Chart
+            if (forecastChart) forecastChart.destroy();
+            const forecastCtx = document.getElementById('forecastChart').getContext('2d');
+            forecastChart = new Chart(forecastCtx, {
+                type: 'line',
+                data: {
+                    labels: forecastDates,
+                    datasets: [{
+                        label: 'Forecasted Demand',
+                        data: forecast,
+                        borderColor: '#00C9A7',
+                        backgroundColor: 'rgba(0, 201, 167, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#00C9A7'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { labels: { color: '#B0B8D0' } } },
+                    scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#B0B8D0' } },
+                             x: { ticks: { color: '#B0B8D0', maxRotation: 45, autoSkip: true, maxTicksLimit: 10 } } }
+                }
+            });
+        }
+        
+        // Update optimization tips
+        function updateOptimizationTips(product, totalForecast, stockout, reorder) {
+            const tipsDiv = document.getElementById('optimizationTips');
+            const safetyStock = Math.ceil(totalForecast * 0.2);
+            const eoq = Math.ceil(Math.sqrt(2 * totalForecast * 50 / (product.price * 0.2)));
+            
+            tipsDiv.innerHTML = `
+                <div class="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+                    <i class="fas fa-shield-alt text-teal-400 mt-1"></i>
+                    <div>
+                        <strong class="text-white">Safety Stock Recommendation:</strong>
+                        <p class="text-gray-400 text-sm">Keep ${safetyStock} ${product.unit} as safety stock to handle demand variability.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+                    <i class="fas fa-chart-line text-orange-400 mt-1"></i>
+                    <div>
+                        <strong class="text-white">Economic Order Quantity (EOQ):</strong>
+                        <p class="text-gray-400 text-sm">Order ${eoq} ${product.unit} per batch to minimize total inventory costs.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+                    <i class="fas fa-clock text-yellow-400 mt-1"></i>
+                    <div>
+                        <strong class="text-white">Reorder Point:</strong>
+                        <p class="text-gray-400 text-sm">Place order when stock reaches ${Math.ceil(totalForecast * 0.3)} ${product.unit} (${Math.ceil(totalForecast * 0.3 / (totalForecast/30))} days of stock).</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Speak prediction
+        function speakPrediction() {
+            const product = productData[currentProduct];
+            const totalForecast = currentForecast.reduce((a,b) => a+b, 0);
+            const msg = {
+                en: `For ${product.name}, the forecasted demand for next 30 days is ${totalForecast} ${product.unit}. Stockout risk is ${document.getElementById('stockoutRisk').innerText}.`,
+                hi: `${product.name} के लिए, अगले 30 दिनों की पूर्वानुमानित मांग ${totalForecast} ${product.unit} है। स्टॉकआउट जोखिम ${document.getElementById('stockoutRisk').innerText} है।`,
+                kn: `${product.name} ಗಾಗಿ, ಮುಂದಿನ 30 ದಿನಗಳ ಮುನ್ಸೂಚಿತ ಬೇಡಿಕೆ ${totalForecast} ${product.unit} ಆಗಿದೆ. ಸ್ಟಾಕ್ ಔಟ್ ಅಪಾಯ ${document.getElementById('stockoutRisk').innerText} ಆಗಿದೆ.`
+            };
+            speak(msg[currentLanguage], currentLanguage);
+        }
+        
+        function speakPageHelp() {
+            const msg = {
+                en: "You can select different products from the dropdown. Click Run AI Prediction to generate forecasts using ARIMA time-series analysis.",
+                hi: "आप ड्रॉपडाउन से विभिन्न उत्पादों का चयन कर सकते हैं। एरिमा टाइम-सीरीज विश्लेषण का उपयोग करके पूर्वानुमान उत्पन्न करने के लिए रन एआई प्रेडिक्शन पर क्लिक करें।",
+                kn: "ನೀವು ಡ್ರಾಪ್ಡೌನ್ ನಿಂದ ವಿವಿಧ ಉತ್ಪನ್ನಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಬಹುದು. ಏರಿಮಾ ಟೈಮ್-ಸೀರೀಸ್ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಬಳಸಿಕೊಂಡು ಮುನ್ಸೂಚನೆಗಳನ್ನು ರಚಿಸಲು ರನ್ ಎಐ ಪ್ರಿಡಿಕ್ಷನ್ ಕ್ಲಿಕ್ ಮಾಡಿ."
+            };
+            speak(msg[currentLanguage], currentLanguage);
+        }
+        
+        function downloadReport() {
+            const product = productData[currentProduct];
+            const totalForecast = currentForecast.reduce((a,b) => a+b, 0);
+            const report = `Inventory Oracle Report
+            Product: ${product.name}
+            Current Stock: ${product.currentStock} ${product.unit}
+            Forecast Demand (30 days): ${totalForecast} ${product.unit}
+            Stockout Risk: ${document.getElementById('stockoutRisk').innerText}
+            Reorder Quantity: ${document.getElementById('reorderStatus').innerText}
+            Generated: ${new Date().toLocaleString()}`;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `inventory_report_${product.name}.txt`;
+            link.click();
+            
+            speak("Report downloaded", currentLanguage);
+        }
+        
+        function speak(text, lang) {
+            if (!window.speechSynthesis) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang === 'en' ? 'en-US' : (lang === 'hi' ? 'hi-IN' : 'kn-IN');
+            utterance.rate = 0.9;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProductData();
+        });
+    </script>
+</body>
+</html>

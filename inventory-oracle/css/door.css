@@ -1,0 +1,262 @@
+/* css/door.css - Complete 3D Door Animation Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+}
+
+/* Door Container - Centers the doors */
+.door-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    perspective: 1200px;
+    perspective-origin: 50% 50%;
+    z-index: 10;
+    background: linear-gradient(135deg, #2a1a0a 0%, #1a0f05 50%, #0d0803 100%);
+}
+
+/* Individual Door Styles */
+.door {
+    position: relative;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(145deg, #8B5A2B 0%, #6B3A1B 50%, #5C2E14 100%);
+    box-shadow: 
+        inset -5px 0 15px rgba(0,0,0,0.5),
+        inset 5px 0 15px rgba(255,255,255,0.1),
+        0 0 50px rgba(0,0,0,0.5);
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    transition: transform 1.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+    cursor: pointer;
+}
+
+/* Wood grain texture effect */
+.door::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.05) 2px,
+        rgba(0,0,0,0.05) 4px
+    );
+    pointer-events: none;
+}
+
+/* Left Door Specific */
+.left-door {
+    border-right: 2px solid rgba(0,0,0,0.3);
+    transform-origin: left center;
+    border-radius: 0 4px 4px 0;
+}
+
+/* Right Door Specific */
+.right-door {
+    border-left: 2px solid rgba(0,0,0,0.3);
+    transform-origin: right center;
+    border-radius: 4px 0 0 4px;
+}
+
+/* Door Panels (Decorative) */
+.door-panel {
+    position: absolute;
+    background: linear-gradient(135deg, #A0703A 0%, #7A4A1A 100%);
+    border: 2px solid rgba(255,215,150,0.3);
+    border-radius: 8px;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.3), 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.top-panel {
+    top: 15%;
+    left: 15%;
+    right: 15%;
+    height: 25%;
+    background: repeating-linear-gradient(
+        45deg,
+        #8B5A2B,
+        #8B5A2B 20px,
+        #7A4A1A 20px,
+        #7A4A1A 40px
+    );
+}
+
+.bottom-panel {
+    bottom: 15%;
+    left: 15%;
+    right: 15%;
+    height: 35%;
+    background: repeating-linear-gradient(
+        45deg,
+        #8B5A2B,
+        #8B5A2B 20px,
+        #7A4A1A 20px,
+        #7A4A1A 40px
+    );
+}
+
+/* Door Handles */
+.door-handle {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: radial-gradient(circle at 30% 30%, #FFD700, #B8860B);
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+    box-shadow: 
+        0 2px 10px rgba(0,0,0,0.5),
+        inset -2px -2px 5px rgba(0,0,0,0.3),
+        inset 2px 2px 5px rgba(255,255,255,0.3);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.door-handle:hover {
+    transform: translateY(-50%) scale(1.05);
+    box-shadow: 0 0 15px rgba(255,215,0,0.5);
+}
+
+.left-handle {
+    right: 20px;
+}
+
+.right-handle {
+    left: 20px;
+}
+
+/* Door Ornament (Top center decoration) */
+.door-ornament {
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, #FFD700, #B8860B);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    opacity: 0.8;
+}
+
+.door-ornament::before {
+    content: '☸';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px;
+    color: #4A2A0A;
+    opacity: 0.6;
+}
+
+/* Left Door Hover Effect */
+.left-door:hover {
+    box-shadow: inset -5px 0 20px rgba(0,0,0,0.6), 10px 0 30px rgba(0,0,0,0.3);
+}
+
+/* Right Door Hover Effect */
+.right-door:hover {
+    box-shadow: inset 5px 0 20px rgba(0,0,0,0.6), -10px 0 30px rgba(0,0,0,0.3);
+}
+
+/* Animation for door when opening */
+@keyframes doorSwingLeft {
+    0% {
+        transform: rotateY(0deg);
+    }
+    100% {
+        transform: rotateY(-110deg);
+    }
+}
+
+@keyframes doorSwingRight {
+    0% {
+        transform: rotateY(0deg);
+    }
+    100% {
+        transform: rotateY(110deg);
+    }
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .door-handle {
+        width: 30px;
+        height: 30px;
+    }
+    
+    .left-handle {
+        right: 10px;
+    }
+    
+    .right-handle {
+        left: 10px;
+    }
+    
+    .door-ornament {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .door-ornament::before {
+        font-size: 24px;
+    }
+    
+    .top-panel, .bottom-panel {
+        left: 10%;
+        right: 10%;
+    }
+}
+
+@media (max-width: 480px) {
+    .door-handle {
+        width: 25px;
+        height: 25px;
+    }
+    
+    .door-ornament {
+        width: 40px;
+        height: 40px;
+    }
+    
+    .door-ornament::before {
+        font-size: 18px;
+    }
+}
+
+/* Loading state */
+.door-container.loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* Success state glow */
+@keyframes doorGlow {
+    0%, 100% {
+        box-shadow: 0 0 20px rgba(255,215,0,0.3);
+    }
+    50% {
+        box-shadow: 0 0 50px rgba(255,215,0,0.6);
+    }
+}
+
+.door.opening {
+    animation: doorGlow 0.5s ease-in-out;
+}

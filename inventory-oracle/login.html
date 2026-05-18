@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Inventory Oracle | Login</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* Additional login-specific styles */
+        .login-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0A0E27 0%, #0D1225 50%, #0A0E20 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .login-card {
+            background: rgba(15, 25, 45, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+            padding: 2.5rem;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .language-option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .language-option:hover {
+            background: rgba(255, 107, 53, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .language-option.selected {
+            border-color: #FF6B35;
+            background: rgba(255, 107, 53, 0.15);
+        }
+        
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-group i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6B7280;
+            font-size: 1.1rem;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 0.875rem 1rem 0.875rem 2.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #FF6B35;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.2);
+        }
+        
+        .input-group input::placeholder {
+            color: #6B7280;
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, #FF6B35, #E55A2B);
+            border: none;
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(255, 107, 53, 0.4);
+        }
+        
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        
+        .brand-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #FF6B35, #00C9A7);
+            border-radius: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .demo-badge {
+            background: rgba(0, 201, 167, 0.1);
+            border: 1px solid rgba(0, 201, 167, 0.3);
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #00C9A7;
+            margin-top: 1.5rem;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @media (max-width: 640px) {
+            .login-card {
+                padding: 1.5rem;
+            }
+            
+            .brand-icon {
+                width: 50px;
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <!-- Brand Icon -->
+            <div class="brand-icon">
+                <i class="fas fa-chart-line text-3xl text-white"></i>
+            </div>
+            
+            <!-- Title -->
+            <h2 class="text-2xl font-bold text-center mb-2" data-key="welcome_title">Welcome to Inventory Oracle</h2>
+            <p class="text-center text-gray-400 mb-8" data-key="welcome_subtitle">Sign in to access your dashboard</p>
+            
+            <!-- Language Selection Section -->
+            <div class="mb-8">
+                <label class="block text-gray-300 mb-3 text-sm font-medium" data-key="select_language">Select Language / भाषा चुनें / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</label>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="language-option p-3 rounded-xl text-center" data-lang="en" onclick="selectLanguage('en')">
+                        <i class="fas fa-flag-usa text-2xl mb-1"></i>
+                        <p class="font-medium text-sm">English</p>
+                    </div>
+                    <div class="language-option p-3 rounded-xl text-center" data-lang="hi" onclick="selectLanguage('hi')">
+                        <i class="fas fa-flag-india text-2xl mb-1"></i>
+                        <p class="font-medium text-sm">हिन्दी</p>
+                    </div>
+                    <div class="language-option p-3 rounded-xl text-center" data-lang="kn" onclick="selectLanguage('kn')">
+                        <i class="fas fa-flag-india text-2xl mb-1"></i>
+                        <p class="font-medium text-sm">ಕನ್ನಡ</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Login Form -->
+            <form onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="email" placeholder="Email address" value="demo@inventoryoracle.com" required>
+                </div>
+                
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="password" placeholder="Password" value="demo123" required>
+                </div>
+                
+                <button type="submit" class="login-btn" id="loginBtn">
+                    <i class="fas fa-arrow-right-to-bracket mr-2"></i>
+                    <span data-key="login_btn">Sign In</span>
+                </button>
+            </form>
+            
+            <!-- Demo Info -->
+            <div class="demo-badge">
+                <i class="fas fa-info-circle mr-1"></i>
+                <span data-key="demo_info">Demo Mode: Use any email/password or click Sign In directly</span>
+            </div>
+            
+            <!-- Voice Hint -->
+            <div class="text-center mt-4 text-xs text-gray-500">
+                <i class="fas fa-microphone mr-1"></i>
+                <span data-key="voice_hint">This app supports voice in English, Hindi & Kannada</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Current selected language
+        let currentLanguage = localStorage.getItem('user_language') || 'en';
+        
+        // Translations
+        const translations = {
+            en: {
+                welcome_title: "Welcome to Inventory Oracle",
+                welcome_subtitle: "Sign in to access your dashboard",
+                select_language: "Select Language",
+                login_btn: "Sign In",
+                demo_info: "Demo Mode: Use any email/password or click Sign In directly",
+                voice_hint: "This app supports voice in English, Hindi & Kannada"
+            },
+            hi: {
+                welcome_title: "इन्वेंटरी ओरेकल में आपका स्वागत है",
+                welcome_subtitle: "अपने डैशबोर्ड तक पहुंचने के लिए साइन इन करें",
+                select_language: "भाषा चुनें",
+                login_btn: "साइन इन करें",
+                demo_info: "डेमो मोड: किसी भी ईमेल/पासवर्ड का उपयोग करें या सीधे साइन इन करें",
+                voice_hint: "यह ऐप अंग्रेजी, हिंदी और कन्नड़ में वॉयस सपोर्ट करता है"
+            },
+            kn: {
+                welcome_title: "ಇನ್ವೆಂಟರಿ ಒರಾಕಲ್ ಗೆ ಸುಸ್ವಾಗತ",
+                welcome_subtitle: "ನಿಮ್ಮ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಅನ್ನು ಪ್ರವೇಶಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+                select_language: "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
+                login_btn: "ಸೈನ್ ಇನ್",
+                demo_info: "ಡೆಮೋ ಮೋಡ್: ಯಾವುದೇ ಇಮೇಲ್/ಪಾಸ್ವರ್ಡ್ ಬಳಸಿ ಅಥವಾ ನೇರವಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+                voice_hint: "ಈ ಆ್ಯಪ್ ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ ವಾಯ್ಸ್ ಬೆಂಬಲಿಸುತ್ತದೆ"
+            }
+        };
+        
+        // Apply translations to page
+        function applyTranslations() {
+            const elements = document.querySelectorAll('[data-key]');
+            elements.forEach(element => {
+                const key = element.getAttribute('data-key');
+                if (translations[currentLanguage][key]) {
+                    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                        element.placeholder = translations[currentLanguage][key];
+                    } else {
+                        element.innerHTML = translations[currentLanguage][key];
+                    }
+                }
+            });
+        }
+        
+        // Select language
+        function selectLanguage(lang) {
+            currentLanguage = lang;
+            localStorage.setItem('user_language', lang);
+            
+            // Update UI
+            document.querySelectorAll('.language-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.getAttribute('data-lang') === lang) {
+                    opt.classList.add('selected');
+                }
+            });
+            
+            applyTranslations();
+            
+            // Speak welcome message in selected language
+            const welcomeMsg = {
+                en: "Welcome to Inventory Oracle",
+                hi: "इन्वेंटरी ओरेकल में आपका स्वागत है",
+                kn: "ಇನ್ವೆಂಟರಿ ಒರಾಕಲ್ ಗೆ ಸುಸ್ವಾಗತ"
+            };
+            
+            speak(welcomeMsg[lang], lang);
+        }
+        
+        // Voice function
+        function speak(text, lang) {
+            if (!window.speechSynthesis) {
+                console.log('Speech synthesis not supported');
+                return;
+            }
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang === 'en' ? 'en-US' : (lang === 'hi' ? 'hi-IN' : 'kn-IN');
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        // Handle login
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            // Visual feedback
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Signing in...';
+            loginBtn.disabled = true;
+            
+            // Store user info in localStorage
+            localStorage.setItem('user_email', email);
+            localStorage.setItem('is_logged_in', 'true');
+            
+            // Speak success message
+            const successMsg = {
+                en: "Login successful. Redirecting to dashboard.",
+                hi: "लॉगिन सफल। डैशबोर्ड पर जा रहे हैं।",
+                kn: "ಲಾಗಿನ್ ಯಶಸ್ವಿ. ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಗೆ ತೆರಳಲಾಗುತ್ತಿದೆ."
+            };
+            
+            speak(successMsg[currentLanguage], currentLanguage);
+            
+            // Redirect after short delay
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1500);
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set selected language highlight
+            const selectedOpt = document.querySelector(`.language-option[data-lang="${currentLanguage}"]`);
+            if (selectedOpt) {
+                selectedOpt.classList.add('selected');
+            }
+            
+            applyTranslations();
+        });
+        
+        // Add voice to all clickable elements
+        document.addEventListener('click', (e) => {
+            const target = e.target.closest('[onclick], button, .language-option');
+            if (target && !target.closest('.no-voice')) {
+                const text = target.innerText || target.getAttribute('aria-label') || 'Button clicked';
+                if (text.length < 50) {
+                    // Don't speak on every click - only on specific actions
+                    // This is handled by individual handlers
+                }
+            }
+        });
+    </script>
+</body>
+</html>
